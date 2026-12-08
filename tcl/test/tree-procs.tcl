@@ -17,6 +17,7 @@ namespace eval ::xowiki::test {
                                 -empty \
                                 -instance_name $instance]
 
+            set user_info {}
             try {
 
                 ::xowiki::Package initialize -package $package_id
@@ -175,9 +176,11 @@ namespace eval ::xowiki::test {
                 acs::test::reply_has_status_code $d 200
 
             } finally {
-                # set node_id [site_node::get_node_id -url /$instance]
-                # site_node::unmount -node_id $node_id
-                # site_node::delete -node_id $node_id -delete_package
+                set node_id [site_node::get_node_id_from_object_id -object_id $package_id]
+                site_node::delete -node_id $node_id -delete_package
+                if {[dict exists $user_info user_id]} {
+                    ::acs::test::user::delete -user_id [dict get $user_info user_id]
+                }
             }
         }
 

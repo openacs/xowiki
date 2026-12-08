@@ -509,16 +509,18 @@ namespace eval ::xowiki::test {
         # Setup of test user_id and login
         #
         set user_info [::acs::test::user::create -email xowiki@acs-testing.test -admin]
-        set request_info [::acs::test::login $user_info]
-
-        set instance /xowiki-test
-        set package_id [::acs::test::require_package_instance \
-                            -package_key xowiki \
-                            -empty \
-                            -instance_name $instance]
-        set testfolder .testfolder
-
+        set package_id ""
+        set instance ""
         try {
+            set request_info [::acs::test::login $user_info]
+
+            set instance /xowiki-test
+            set package_id [::acs::test::require_package_instance \
+                                -package_key xowiki \
+                                -empty \
+                                -instance_name $instance]
+            set testfolder .testfolder
+
             ###########################################################
             aa_section "Require test folder"
             ###########################################################
@@ -1060,9 +1062,10 @@ namespace eval ::xowiki::test {
             # In case something has to be cleaned manually, do it here.
             #
             if {$package_id ne "" && $instance ne ""} {
-                #set node_id [site_node::get_element -url $instance -element node_id]
-                #site_node::delete -node_id $node_id -delete_package
+                set node_id [site_node::get_element -url $instance -element node_id]
+                site_node::delete -node_id $node_id -delete_package
             }
+            ::acs::test::user::delete -user_id [dict get $user_info user_id]
         }
     }
 
@@ -1096,16 +1099,18 @@ namespace eval ::xowiki::test {
         # Setup of test user_id and login
         #
         set user_info [::acs::test::user::create -email xowiki@acs-testing.test -admin]
-        set request_info [::acs::test::login $user_info]
-
-        set instance /xowiki-test
-        set package_id [::acs::test::require_package_instance \
-                            -package_key xowiki \
-                            -empty \
-                            -instance_name $instance]
-        set testfolder .testfolder
-
+        set package_id ""
+        set instance ""
         try {
+            set request_info [::acs::test::login $user_info]
+
+            set instance /xowiki-test
+            set package_id [::acs::test::require_package_instance \
+                                -package_key xowiki \
+                                -empty \
+                                -instance_name $instance]
+            set testfolder .testfolder
+
             ###########################################################
             aa_section "Require test folder"
             ###########################################################
@@ -1333,6 +1338,7 @@ namespace eval ::xowiki::test {
                 set node_id [site_node::get_element -url $instance -element node_id]
                 site_node::delete -node_id $node_id -delete_package
             }
+            ::acs::test::user::delete -user_id [dict get $user_info user_id]
         }
     }
 
@@ -1364,16 +1370,18 @@ namespace eval ::xowiki::test {
         # Setup of test user_id and login
         #
         set user_info [::acs::test::user::create -email xowiki@acs-testing.test -admin]
-        set request_info [::acs::test::login $user_info]
-
-        set instance /xowiki-test
-        set package_id [::acs::test::require_package_instance \
-                            -package_key xowiki \
-                            -empty \
-                            -instance_name $instance]
-        set testfolder .testfolder
-
+        set package_id ""
+        set instance ""
         try {
+            set request_info [::acs::test::login $user_info]
+
+            set instance /xowiki-test
+            set package_id [::acs::test::require_package_instance \
+                                -package_key xowiki \
+                                -empty \
+                                -instance_name $instance]
+            set testfolder .testfolder
+
             ###########################################################
             aa_section "Require test folder"
             ###########################################################
@@ -1484,6 +1492,7 @@ namespace eval ::xowiki::test {
                 set node_id [site_node::get_element -url $instance -element node_id]
                 site_node::delete -node_id $node_id -delete_package
             }
+            ::acs::test::user::delete -user_id [dict get $user_info user_id]
         }
     }
 
@@ -1515,16 +1524,18 @@ namespace eval ::xowiki::test {
         # Setup of test user_id and login
         #
         set user_info [::acs::test::user::create -email xowiki@acs-testing.test -admin]
-        set request_info [::acs::test::login $user_info]
-
-        set instance /xowiki-test
-        set package_id [::acs::test::require_package_instance \
-                            -package_key xowiki \
-                            -empty \
-                            -instance_name $instance]
-        set testfolder .testfolder
-
+        set package_id ""
+        set instance ""
         try {
+            set request_info [::acs::test::login $user_info]
+
+            set instance /xowiki-test
+            set package_id [::acs::test::require_package_instance \
+                                -package_key xowiki \
+                                -empty \
+                                -instance_name $instance]
+            set testfolder .testfolder
+
             ###########################################################
             aa_section "Require test folder"
             ###########################################################
@@ -1620,6 +1631,7 @@ namespace eval ::xowiki::test {
                 set node_id [site_node::get_element -url $instance -element node_id]
                 site_node::delete -node_id $node_id -delete_package
             }
+            ::acs::test::user::delete -user_id [dict get $user_info user_id]
         }
     }
 
@@ -1634,16 +1646,18 @@ namespace eval ::xowiki::test {
         # Setup of test user_id and login
         #
         set user_info [::acs::test::user::create -email xowiki@acs-testing.test -admin]
-        set request_info [::acs::test::login $user_info]
-
-        set instance /xowiki-test
-        set package_id [::acs::test::require_package_instance \
-                            -package_key xowiki \
-                            -empty \
-                            -instance_name $instance]
-        set testfolder .testfolder
-
+        set package_id ""
+        set instance ""
         try {
+            set request_info [::acs::test::login $user_info]
+
+            set instance /xowiki-test
+            set package_id [::acs::test::require_package_instance \
+                                -package_key xowiki \
+                                -empty \
+                                -instance_name $instance]
+            set testfolder .testfolder
+
             ###########################################################
             aa_section "Require test folder"
             ###########################################################
@@ -1674,6 +1688,7 @@ namespace eval ::xowiki::test {
                 set node_id [site_node::get_element -url $instance -element node_id]
                 site_node::delete -node_id $node_id -delete_package
             }
+            ::acs::test::user::delete -user_id [dict get $user_info user_id]
         }
     }
 
@@ -1699,16 +1714,18 @@ namespace eval ::xowiki::test {
         # Setup of test user_id and login
         #
         set user_info [::acs::test::user::create -email xowiki@acs-testing.test -admin]
-        set request_info [::acs::test::login $user_info]
-
-        set instance /xowiki-test
-        set package_id [::acs::test::require_package_instance \
-                            -package_key xowiki \
-                            -empty \
-                            -instance_name $instance]
-        set testfolder .testfolder
-
+        set package_id ""
+        set instance ""
         try {
+            set request_info [::acs::test::login $user_info]
+
+            set instance /xowiki-test
+            set package_id [::acs::test::require_package_instance \
+                                -package_key xowiki \
+                                -empty \
+                                -instance_name $instance]
+            set testfolder .testfolder
+
             ###########################################################
             aa_section "Require test folder"
             ###########################################################
@@ -1820,6 +1837,7 @@ namespace eval ::xowiki::test {
                 set node_id [site_node::get_element -url $instance -element node_id]
                 site_node::delete -node_id $node_id -delete_package
             }
+            ::acs::test::user::delete -user_id [dict get $user_info user_id]
         }
     }
 
@@ -1836,16 +1854,18 @@ namespace eval ::xowiki::test {
         # Setup of test user_id and login
         #
         set user_info [::acs::test::user::create -email xowiki@acs-testing.test -admin]
-        set request_info [::acs::test::login $user_info]
-
-        set instance /xowiki-test
-        set package_id [::acs::test::require_package_instance \
-                            -package_key xowiki \
-                            -empty \
-                            -instance_name $instance]
-        set testfolder .testfolder
-
+        set package_id ""
+        set instance ""
         try {
+            set request_info [::acs::test::login $user_info]
+
+            set instance /xowiki-test
+            set package_id [::acs::test::require_package_instance \
+                                -package_key xowiki \
+                                -empty \
+                                -instance_name $instance]
+            set testfolder .testfolder
+
             ###########################################################
             aa_section "Require test folder"
             ###########################################################
@@ -2005,6 +2025,7 @@ namespace eval ::xowiki::test {
                 set node_id [site_node::get_element -url $instance -element node_id]
                 site_node::delete -node_id $node_id -delete_package
             }
+            ::acs::test::user::delete -user_id [dict get $user_info user_id]
         }
     }
 
