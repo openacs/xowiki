@@ -8,8 +8,19 @@
 
 namespace eval ::xowiki {}
 
-ad_proc -private ::xowiki::datasource { -nocleanup:boolean revision_id } {
+ad_proc -private ::xowiki::datasource {
+  -nocleanup:boolean
+  -read_only:boolean
+  revision_id
+} {
   @param revision_id
+  @param read_only Suppress deletion of older revisions from the search
+    index when inspecting the datasource. Callers requiring strict read-only
+    execution should also use a read-only database transaction, since page
+    rendering can invoke application code. Custom search_render methods
+    are called normally in both modes.
+  @param nocleanup Suppress request-object cleanup. This is independent of
+    search-index cleanup controlled by read_only.
 
   returns a datasource for the search package
 } {
@@ -114,7 +125,7 @@ ad_proc -private ::xowiki::datasource { -nocleanup:boolean revision_id } {
   # solution, where syndication does not depend on search....
   #
   $page instvar item_id
-  if {[::xo::db::require exists_table txt]} {
+  if {!$read_only_p && [::xo::db::require exists_table txt]} {
     ::xo::dc dml delete_old_revisions {
       delete from txt where object_id in \
           (select revision_id from cr_revisions
