@@ -16,7 +16,26 @@
 
 ::$package_id log "--starting... [ns_conn url] [ns_conn query]"
 #	form vars = [ns_set array [ns_getform]]
-::$package_id reply_to_user [::$package_id invoke -method $m]
+set timings {resolve_us {} method_us {} reply_us {}}
+set reply_started ""
+set request_started [clock clicks -microseconds]
+try {
+  set reply [::$package_id invoke -method $m -timings_var timings]
+  set reply_started [clock clicks -microseconds]
+  ::$package_id reply_to_user $reply
+} finally {
+  set finished [clock clicks -microseconds]
+  set total_us [expr {$finished - $request_started}]
+  # Keep a single record for requests that take at least 100 ms.
+  if {$total_us >= 100000} {
+    if {$reply_started ne ""} {
+      dict set timings reply_us [expr {$finished - $reply_started}]
+    }
+    ns_log notice "xowiki: slow request [list log_identifier [ns_thread name] \
+        path [ns_conn url] requested_method $m started_at_us [expr {[clock microseconds] - $total_us}] \
+        total_us $total_us {*}$timings]"
+  }
+}
 ::$package_id log "--done... [ns_conn url]"
 
 ad_script_abort

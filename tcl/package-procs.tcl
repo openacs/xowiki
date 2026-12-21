@@ -1158,12 +1158,19 @@ namespace eval ::xowiki {
     -method:token
     {-error_template error-template}
     {-batch_mode:boolean 0}
+    {-timings_var ""}
   } {
     Resolve the requested page or package and invoke the requested method.
     @param method Requested method name.
     @param error_template Template for reporting invocation errors.
     @param batch_mode Whether invocation is in batch mode.
+    @param timings_var Optional caller variable for resolution and method
+                       durations in microseconds.
   } {
+    if {$timings_var ne ""} {
+      upvar 1 $timings_var timings
+    }
+
     #
     # Do we have a valid method?
     #
@@ -1176,7 +1183,16 @@ namespace eval ::xowiki {
     # ad_script_abort, so use ad_try to catch these properly.
     #
     ad_try {
-      set page_or_package [:resolve_page -lang [:default_language] ${:object} method]
+      if {$timings_var ne ""} {
+        set started [clock clicks -microseconds]
+      }
+      try {
+        set page_or_package [:resolve_page -lang [:default_language] ${:object} method]
+      } finally {
+        if {$timings_var ne ""} {
+          dict set timings resolve_us [expr {[clock clicks -microseconds] - $started}]
+        }
+      }
     } on error {errorMsg} {
       #
       # Report true errors in the error log and return the template.
@@ -1236,7 +1252,16 @@ namespace eval ::xowiki {
         }
 
         ad_try {
-          set r [:call $page_or_package $method ""]
+          if {$timings_var ne ""} {
+            set started [clock clicks -microseconds]
+          }
+          try {
+            set r [:call $page_or_package $method ""]
+          } finally {
+            if {$timings_var ne ""} {
+              dict set timings method_us [expr {[clock clicks -microseconds] - $started}]
+            }
+          }
         } on error {errorMsg} {
           if {[string match "*for parameter*" $errorMsg]} {
             #
