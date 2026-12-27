@@ -648,6 +648,94 @@ namespace eval ::xowiki::test {
         return $xowiki_content
     }
 
+    ad_proc -private ::xowiki::test::new_download_interp {} {
+        Create an isolated interpreter for testing download and error responses.
+        The caller is responsible for deleting the interpreter.
+    } {
+        set child [interp create]
+        try {
+            foreach command {ns_parsehttptime ns_httptime} {
+                interp alias $child $command {} $command
+            }
+            interp eval $child {
+                namespace eval ::xo {}
+                namespace eval ::template {}
+                namespace eval ::util {}
+
+                proc ::xo::cc {operation args} {
+                    switch -- $operation {
+                        package_id {return test_package}
+                        query_parameter {return [lindex $args 1]}
+                        exists {return [dict exists $::context {*}$args]}
+                        set {
+                            if {[llength $args] == 1} {
+                                return [dict get $::context {*}$args]
+                            }
+                            dict set ::context {*}$args
+                        }
+                    }
+                }
+                proc ::test_package {operation args} {
+                    switch -- $operation {
+                        set {dict set ::response {*}$args}
+                        instance_name {return "Test Wiki"}
+                        return_page {
+                            upvar 1 :delivery delivery :mime_type mime_type
+                            set ::response [dict create delivery $delivery mime_type $mime_type]
+                            return "<p>Download failed</p>"
+                        }
+                    }
+                }
+                proc ns_conn {operation} {
+                    switch -- $operation {
+                        headers - outputheaders {return $operation}
+                        isconnected {return 1}
+                    }
+                }
+                proc ns_set {operation set_id key args} {
+                    switch -- $operation {
+                        iget {return $::modified_since}
+                        put {dict set ::headers $key [lindex $args 0]}
+                    }
+                }
+                proc ad_file {operation path} {
+                    switch -- $operation {
+                        exists {return 1}
+                        mtime {return 1798353240}
+                    }
+                }
+                proc :exists_query_parameter name {return 0}
+                proc :full_file_name {} {return /test/download.pdf}
+                proc :make_link args {return /test/}
+                proc :query_parameter {name default} {return $default}
+                proc :handle_http_caching {} {}
+                proc ::xo::Page args {}
+                proc ::template::CSS args {return bootstrap5}
+                proc ::util::external_url_p url {return 0}
+                proc ns_return {status mime body} {return [list $status $mime $body]}
+                proc ad_returnfile_background args {error "HTML was sent to the file handler"}
+            }
+            interp eval $child [list proc download {} [string cat {
+                set :mime_type application/pdf
+            } [::xowiki::File info instbody www-download]]]
+            interp eval $child [list proc render_error {error_msg} [string cat {
+                set :id ::test_package
+                set title Error
+                set template_file ./error-template
+                set status_code 500
+                set :delivery [dict get $::response delivery]
+                set :mime_type [dict get $::response mime_type]
+            } [::xowiki::Package info instbody error_msg]]]
+            interp eval $child [list proc reply {text} [string cat {
+                set :delivery [dict get $::response delivery]
+                set :mime_type [dict get $::response mime_type]
+            } [::xo::Package info instbody reply_to_user]]]
+        } on error {message options} {
+            interp delete $child
+            return -options $options $message
+        }
+        return $child
+    }
 
 }
 

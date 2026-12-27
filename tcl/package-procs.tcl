@@ -1321,6 +1321,9 @@ namespace eval ::xowiki {
       unset back_link
     }
     set top_includelets ""; set content $error_msg; set folderhtml ""
+    # A method may already have selected file delivery before failing.
+    set :delivery ns_return
+    set :mime_type text/html
     ::xo::cc set status_code $status_code
     ::xo::Page requireCSS urn:ad:css:xowiki-[::template::CSS toolkit]
     ${:id} return_page -adp $template_file -variables {

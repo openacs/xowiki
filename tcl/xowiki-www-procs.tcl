@@ -830,17 +830,15 @@ namespace eval ::xowiki {
       }
     }
     set modtime [ad_file mtime $full_file_name]
-    set cmptime [ns_set iget [ns_conn headers] If-Modified-Since]
-    if {$cmptime ne ""} {
-      if {[clock scan $cmptime] >= $modtime} {
-        #
-        # TODO: we should set the status_code and delivery the same
-        # way, ... but keep things compatible for now.
-        #
-        ::xo::cc set status_code 304
-        ::$package_id set delivery ns_return
-        return ""
-      }
+    set modified_since [ns_set iget [ns_conn headers] If-Modified-Since]
+    # An invalid HTTP date is ignored (RFC 9110, section 13.1.3).
+    if {$modified_since ne ""
+        && ![catch {ns_parsehttptime $modified_since} comparison_time]
+        && $comparison_time >= $modtime
+      } {
+      ::xo::cc set status_code 304
+      ::$package_id set delivery ns_return
+      return ""
     }
     ns_set put [ns_conn outputheaders] Last-Modified [ns_httptime $modtime]
 
