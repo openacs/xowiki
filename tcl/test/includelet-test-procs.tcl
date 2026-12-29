@@ -93,6 +93,94 @@ aa_register_case \
         }
     }
 
+aa_register_case \
+    -cats {smoke production_safe} \
+    -procs {
+        "::xowiki::includelet::child-resources instproc render"
+        "::xowiki::includelet::child-resources instproc sort_parameter"
+        "::xowiki::includelet::child-resources instproc sort_table"
+        "::xo::Table::TABLE::Field instproc renderSortLabels"
+    } \
+    includelet_childresources_nested_sort {
+        Exercise independent sort links and ordering in two tables on
+        an included wiki page.
+    } {
+        set instance /xowiki-test
+        set package_id [::acs::test::require_package_instance \
+                            -package_key xowiki -empty -instance_name $instance]
+        set user_info {}
+        try {
+            ::xowiki::Package initialize -package $package_id
+            set user_info [::acs::test::user::create -email xowiki-sort@acs-testing.test -admin]
+            set folder [::xowiki::test::require_folder \
+                            nested-sort [::$package_id folder_id] $package_id]
+            foreach name {en:sort-row-a en:sort-row-z} {
+                ::xowiki::test::require_page $name $folder $package_id
+            }
+            set markup {<p>{{child-resources -parent .. -columns name -regexp {^en:sort-row-} -orderby name,asc}}</p>}
+            set entry_id [::xowiki::test::require_page \
+                              -text [list "$markup\n$markup" text/html] \
+                              en:sort-entry $folder $package_id]
+            ::xowiki::test::require_page \
+                -text [list {<p>{{en:sort-entry}}</p>} text/html] \
+                en:sort-host $folder $package_id
+
+            set first child_resources_orderby_${entry_id}_1
+            set second child_resources_orderby_${entry_id}_2
+            set host $instance/nested-sort/sort-host
+            foreach {order expected} {
+                name,desc {sort-row-z sort-row-a}
+                unknown,desc {sort-row-a sort-row-z}
+                publish_status.cssclass,asc {sort-row-a sort-row-z}
+                name,sideways {sort-row-a sort-row-z}
+                name,asc,extra {sort-row-a sort-row-z}
+            } {
+                set response [::acs::test::http -user_info $user_info \
+                                  "$host?$first=$order&$second=name,asc&orderby=publish_status.cssclass,asc&summary=0"]
+                ::acs::test::reply_has_status_code $response 200
+                ::acs::test::dom_html root [dict get $response body] {
+                    foreach {key expected_rows} [list $first $expected $second {sort-row-a sort-row-z}] {
+                        set table [$root selectNodes [format {//*[@id='%s']//table} $key]]
+                        aa_equals "$key has one table for $order" [llength $table] 1
+                        if {[llength $table] != 1} { continue }
+                        set rows [lmap cell [$table selectNodes {.//tbody/tr/td}] {
+                            if {![regexp {sort-row-[az]} [$cell asText] name]} { continue }
+                            set name
+                        }]
+                        aa_equals "$key rows for $order" $rows $expected_rows
+                    }
+                    set links [$root selectNodes [format {//*[@id='%s']//th//a[@href]} $first]]
+                    aa_equals "The first table has one sort link" [llength $links] 1
+                    if {[llength $links] == 1} {
+                        lassign [split [$links getAttribute href] #] url fragment
+                        lassign [split $url ?] path query
+                        set params [ns_parsequery $query]
+                        aa_equals "Sort stays on the containing page" $path $host
+                        aa_equals "Sort returns to the first table" $fragment $first
+                        aa_equals "Next click toggles the first sort" [ns_set get $params $first] \
+                            [expr {$order eq "name,desc" ? "name,asc" : "name,desc"}]
+                        aa_equals "Second sort is preserved" [ns_set get $params $second] name,asc
+                        aa_equals "Legacy outer sort is preserved" \
+                            [ns_set get $params orderby] publish_status.cssclass,asc
+                        aa_equals "Other outer options are preserved" [ns_set get $params summary] 0
+                    }
+                }
+            }
+
+            set response [::acs::test::http -user_info $user_info $instance/nested-sort/sort-entry]
+            ::acs::test::reply_has_status_code $response 200
+            ::acs::test::dom_html root [dict get $response body] {
+                set links [$root selectNodes {//th//a[starts-with(substring-after(@href, '?'), 'orderby=')]}]
+                aa_equals "The first directly requested table keeps the legacy sort parameter" \
+                    [llength $links] 1
+            }
+        } finally {
+            if {$user_info ne ""} {
+                ::acs::test::user::delete -user_id [dict get $user_info user_id]
+            }
+        }
+    }
+
 
 aa_register_case \
     -cats {smoke production_safe} \

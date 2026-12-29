@@ -492,7 +492,7 @@ namespace eval ::xowiki::includelet {
             {-regexp:optional}
             {-language_specific:boolean false}
             {-with_subtypes:boolean,optional false}
-            {-orderby:token,optional "last_modified,desc"}
+            {-orderby:optional "last_modified,desc"}
             {-publish_status:wordchar "ready"}
             {-view_target ""}
             {-html-content}
@@ -533,6 +533,43 @@ namespace eval ::xowiki::includelet {
     return [lsort -unique [split $show_types ,]]
   }
 
+  child-resources instproc sort_parameter {} {
+    if {![info exists :__including_page] || ![::xo::cc exists invoke_object]} {
+      return orderby
+    }
+
+    # Use the containing page and the table's position on that page.
+    # The first table on a directly requested folder keeps its old URLs.
+    set page ${:__including_page}
+    set item_id [$page item_id]
+    set position [::xo::cc incr child_resources_sort_position($item_id)]
+    if {$page eq [::xo::cc invoke_object] && $position == 1} {
+      return orderby
+    }
+    return child_resources_orderby_${item_id}_$position
+  }
+
+  child-resources instproc sort_table {table requested configured} {
+    # Only allow fields actually present on the table's rows.
+    set sort_names {}
+    foreach column [${table}::__columns children] {
+      foreach slot [$column get-slots] {
+        set name [string range [lindex $slot 0] 1 end]
+        if {$name eq [$column name] || [string match *.CSSclass $name]} {
+          lappend sort_names $name
+        }
+      }
+    }
+    foreach specification [list $requested $configured last_modified,desc] {
+      set parts [split $specification ,]
+      lassign $parts field direction
+      if {[llength $parts] == 2 && $field in $sort_names && $direction in {asc desc}} {
+        $table orderby -order [expr {$direction eq "asc" ? "increasing" : "decreasing"}] $field
+        break
+      }
+    }
+  }
+
   child-resources ad_instproc render {} {
     Render the current folder's child resources or use its configured index.
   } {
@@ -560,6 +597,20 @@ namespace eval ::xowiki::includelet {
       }
     }
 
+    set sort_parameter [:sort_parameter]
+    set sort_anchor ""
+    set configured_orderby ""
+    if {[info exists :__caller_parameters] && [dict exists ${:__caller_parameters} -orderby]} {
+      set configured_orderby [dict get ${:__caller_parameters} -orderby]
+    }
+    if {$sort_parameter ne "orderby"} {
+      set sort_anchor $sort_parameter
+      set query [ns_parsequery [::xo::cc actual_query]]
+      set orderby ""
+      if {[ns_set unique $query $sort_parameter]} {
+        set orderby [ns_set get $query $sort_parameter]
+      }
+    }
 
     #::$package_id instvar package_key
     set current_folder_pretty_link [$current_folder pretty_link]
@@ -592,6 +643,7 @@ namespace eval ::xowiki::includelet {
     }
 
     set t [$tableWidgetClass new -volatile -skin $skin \
+               -orderby_parameter $sort_parameter -orderby_anchor $sort_anchor \
                -columns {
                  if {!$::hidden(objects)} {
                    BulkAction create objects -id ID -actions {
@@ -734,15 +786,7 @@ namespace eval ::xowiki::includelet {
       }
     }
 
-    set sort_names [$t column_names]
-    lappend sort_names {*}[lmap n $sort_names {set _ $n.CSSclass}]
-    lassign [split $orderby ,] att order
-    if {$att in $sort_names} {
-      $t orderby -order [expr {$order eq "asc" ? "increasing" : "decreasing"}] $att
-    } else {
-      ad_log warning "Ignore invalid sorting criterion '$att' (valid: $sort_names)"
-      util_user_message -message "Ignore invalid sorting criterion '$att'"
-    }
+    :sort_table $t $orderby $configured_orderby
 
     # if {$menubar ne ""} {
     #   set mb [::xowiki::MenuBar new -id submenubar]
@@ -778,7 +822,11 @@ namespace eval ::xowiki::includelet {
         <li><a href="[ns_quotehtml $wf_link]">view with $v</a></li>
       }]
     }
-    return "$menubar<ul>$viewer_links</ul> [$t asHTML]"
+    set table_html [$t asHTML]
+    if {$sort_anchor ne ""} {
+      set table_html "<div id=\"$sort_anchor\">$table_html</div>"
+    }
+    return "$menubar<ul>$viewer_links</ul> $table_html"
 
   }
 }
